@@ -10,7 +10,7 @@ over if the winner fails, computed from the same run's probe results).
 Built for the Bittensor Global Hackathon 2026, Track 2: Developer Tools and
 Infrastructure.
 
-![Subnet Router dashboard](screenshots/v2-full.png)
+![Subnet Router dashboard](screenshots/v5-typography-full.png)
 
 ## Why measured routing
 
