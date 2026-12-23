@@ -1,16 +1,231 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Subnet Router: Bittensor Track 2</title>
-<style>body{margin:0;font-family:Inter,system-ui,sans-serif;background:#07111f;color:#eef6ff}main{max-width:1180px;margin:auto;padding:36px 22px}h1{font-size:52px;margin:0}.sub{color:#9fb6cc;font-size:18px}.badge{display:inline-block;background:#123;color:#7ee2b8;padding:6px 10px;border-radius:999px}.panel{background:#0d1d31;border:1px solid #213a55;border-radius:18px;padding:20px;margin:18px 0}textarea{width:100%;box-sizing:border-box;background:#07111f;color:#fff;border:1px solid #355;border-radius:12px;padding:14px;font-size:17px}button{background:#35d99a;border:0;padding:13px 20px;border-radius:12px;font-weight:800;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#0d1d31;border:1px solid #213a55;border-radius:16px;padding:18px}.win{border-color:#35d99a;box-shadow:0 0 0 1px #35d99a}.score{font-size:38px;font-weight:900}.muted{color:#9fb6cc}li{margin:6px 0}@media(max-width:800px){.grid{grid-template-columns:1fr}h1{font-size:38px}}</style></head>
-<body><main><span class="badge">Bittensor Track 2 · measured routing, not claims</span><h1>Subnet Router</h1><p class="sub">Describe a task. The router probes three live Bittensor subnets, scores fit, health and speed, picks one, and keeps the evidence.</p>
-<section class="panel"><label for="task"><b>Your task</b></label><textarea id="task" rows="3">Find a fast, cheap LLM model for summarizing research</textarea><p><button data-preset="Find a fast, cheap LLM model for summarizing research">LLM model</button> <button data-preset="Research Reddit and X trend data">Social data</button> <button data-preset="Need confidential GPU compute capacity with low latency">GPU compute</button></p><p><button id="go">Route task live</button> <span class="muted">Free public surfaces · no key · no card · $0.00</span></p><div id="status" class="muted">Ready.</div></section>
-<section id="result"></section><section class="panel"><h2>Leaderboard from real runs</h2><div id="board" class="muted">No runs yet.</div><h2>History</h2><div id="hist" class="muted">No runs yet.</div></section>
-</main><script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subnet Router — measured Bittensor routing</title>
+<meta name="description" content="Describe a task. Subnet Router probes live Bittensor subnets, scores fit, health and speed, picks one, and keeps the evidence.">
+<style>
+:root{--bg:#060d18;--bg2:#0a1626;--panel:#0c1a2e;--panel2:#0f2138;--line:#1d3552;--line2:#2a4a70;--text:#eef6ff;--muted:#9db4cc;--faint:#6d87a3;--green:#2fe6a7;--green-d:#0b2e23;--amber:#ffc46b;--red:#ff7a7a;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:radial-gradient(1100px 520px at 85% -10%,#123a5e55,transparent 60%),radial-gradient(900px 480px at -10% 0,#0b3d2c44,transparent 55%),var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"ss01" 1,"cv11" 1,"kern" 1}
+:root{--font-display:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+main{max-width:1200px;margin:0 auto;padding:0 24px 64px}
+nav{display:flex;align-items:center;gap:14px;padding:22px 0}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo svg{display:block}
+nav .spacer{flex:1}
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);color:var(--green);padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;background:#0a1c30aa}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 #2fe6a766;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:start;padding:26px 0 8px}
+h1{font-size:clamp(38px,5.2vw,60px);line-height:1.04;letter-spacing:-.03em;margin:10px 0 16px}
+h1 .hl{color:var(--green)}
+.sub{color:var(--muted);font-size:18px;line-height:1.55;margin:0 0 24px;max-width:34em}
+.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.proof div{border:1px solid var(--line);background:#0a1829cc;border-radius:14px;padding:14px 16px}
+.proof b{display:block;font-size:22px;letter-spacing:-.02em}
+.proof span{color:var(--faint);font-size:12.5px;line-height:1.35;display:block;margin-top:3px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 24px 60px -30px #000c}
+.panel h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+label{font-weight:700;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+textarea{width:100%;margin-top:10px;background:#060f1d;color:var(--text);border:1px solid var(--line2);border-radius:14px;padding:15px 16px;font-size:17px;font-family:inherit;line-height:1.45;resize:vertical;transition:border-color .2s,box-shadow .2s}
+textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px #2fe6a72b}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 20px}
+.chip{background:transparent;border:1px solid var(--line2);color:var(--muted);padding:9px 15px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;transition:all .18s;font-family:inherit}
+.chip:hover{color:var(--text);border-color:var(--green);transform:translateY(-1px)}
+.chip.on{background:var(--green-d);border-color:var(--green);color:var(--green)}
+.cta-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#go{background:var(--green);color:#04241a;border:0;padding:15px 26px;border-radius:14px;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s,opacity .15s;box-shadow:0 12px 28px -12px #2fe6a7aa}
+#go:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 34px -12px #2fe6a7cc}
+#go:disabled{opacity:.55;cursor:wait}
+.cost{color:var(--faint);font-size:13.5px}
+#status{margin-top:16px;color:var(--muted);font-size:14px;min-height:20px;display:flex;align-items:center;gap:9px}
+.spin{width:15px;height:15px;border:2px solid var(--line2);border-top-color:var(--green);border-radius:50%;animation:rot .7s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+section.block{margin-top:34px}
+.eyebrow{color:var(--green);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.14em;margin:0 0 8px}
+h2.big{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 20px;line-height:1.55}
+.verdict{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;background:linear-gradient(120deg,#0d2b21,#0c1a2e 55%);border:1px solid #1f6b4d;border-radius:var(--radius);padding:28px;box-shadow:0 30px 70px -34px #2fe6a755;animation:rise .55s cubic-bezier(.2,.8,.25,1) both}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .num b{font-size:40px;letter-spacing:-.03em;line-height:1}
+.ring .num span{color:var(--faint);font-size:12px;margin-top:3px}
+.verdict h3{margin:0 0 6px;font-size:30px;letter-spacing:-.02em}
+.verdict p{color:var(--muted);line-height:1.55;margin:0;max-width:44em}
+.vmeta{display:flex;flex-direction:column;gap:10px;min-width:190px}
+.vmeta div{border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:#08142699}
+.vmeta span{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;display:block}
+.vmeta b{font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;animation:rise .55s cubic-bezier(.2,.8,.25,1) both;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);border-color:var(--line2)}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.card.win{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 26px 50px -28px #2fe6a766}
+.card .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sn{color:var(--faint);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pill{font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--green-d);color:var(--green);border:1px solid #1f6b4d;white-space:nowrap}
+.pill.down{background:#33151a;color:var(--red);border-color:#6b2530}
+.card h3{margin:8px 0 2px;font-size:23px;letter-spacing:-.01em}
+.role{color:var(--muted);font-size:14px;margin:0 0 16px}
+.score-row{display:flex;align-items:baseline;gap:8px}
+.score{font-size:46px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.score small{font-size:16px;color:var(--faint);font-weight:600}
+.lat{color:var(--muted);font-size:13.5px;margin:8px 0 18px}
+.bars{display:grid;gap:10px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.bar .track{display:block;height:7px;background:#132a44;border-radius:99px;overflow:hidden}
+.bar .fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1b9e74,var(--green));width:0;transition:width .9s cubic-bezier(.2,.8,.25,1)}
+.bar b{color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+.headline{font-weight:700;font-size:15px;margin:0 0 10px}
+.card ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.card li{color:var(--muted);font-size:13.5px;line-height:1.45;padding-left:16px;position:relative;word-break:break-word}
+.card li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.card .foot{margin-top:auto;padding-top:16px;color:var(--faint);font-size:12.5px}
+/* Modern card typography (v5): display headings, mono data labels, tabular scores */
+.card{padding:24px 24px 22px}
+.card .sn{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--green);opacity:.85}
+.card.win .sn{opacity:1}
+.pill{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 11px}
+.card h3{font-family:var(--font-display);margin:14px 0 4px;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.role{font-size:13.5px;font-weight:500;letter-spacing:.01em;line-height:1.5;margin:0 0 20px;color:#8fa9c4}
+.score{font-family:var(--font-display);font-size:54px;font-weight:850;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.score small{font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:.04em;margin-left:3px}
+.lat{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.02em;color:var(--faint);margin:10px 0 20px;font-variant-numeric:tabular-nums}
+.bars{gap:11px;margin-bottom:20px;padding:16px 0;border-top:1px solid #1a3049;border-bottom:1px solid #1a3049}
+.bar{grid-template-columns:58px 1fr 28px;gap:12px;font-size:11px}
+.bar>span:first-child{font-family:var(--font-mono);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.bar .track{height:5px}
+.bar b{font-family:var(--font-mono);font-size:12px;font-weight:600}
+.headline{font-family:var(--font-display);font-weight:750;font-size:16px;letter-spacing:-.015em;line-height:1.35;margin:0 0 12px}
+.card ul{gap:9px}
+.card li{font-size:13.5px;line-height:1.55;padding-left:15px;color:#a9bed4}
+.card li::before{top:9px;width:5px;height:5px;opacity:.9}
+.verdict h3,.panel h2,h2.big,h1{font-family:var(--font-display);font-weight:850}
+.ring .num b,.proof b{font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.vmeta span,.eyebrow,label{font-family:var(--font-mono);font-weight:600}
+.vmeta b{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.row .who b{letter-spacing:-.01em}
+.row .who span,.row .val{font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+.row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .who{flex:1;min-width:0}
+.row .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .who span{color:var(--faint);font-size:12.5px}
+.winbar{width:110px;height:7px;background:#132a44;border-radius:99px;overflow:hidden;flex:none}
+.winbar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .8s}
+.row .val{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.empty{color:var(--faint);padding:14px 0;font-size:14.5px}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:13.5px;line-height:1.6;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.err{border:1px solid #6b2530;background:#2a1116;color:#ffb4b4;border-radius:var(--radius);padding:20px 24px;line-height:1.55}
+@media(max-width:920px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.verdict{grid-template-columns:1fr;justify-items:start}.proof{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.logo{white-space:nowrap;font-size:16px}nav{flex-wrap:wrap;row-gap:12px}.badge{font-size:11.5px;padding:6px 10px;white-space:nowrap}.proof{grid-template-columns:repeat(3,1fr);gap:8px}.proof div{padding:11px 12px}.proof b{font-size:17px}main{padding:0 16px 48px}.panel,.verdict{padding:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+<nav>
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0b2e23"/><circle cx="9" cy="17" r="3.2" fill="#2fe6a7"/><circle cx="25" cy="8" r="2.6" fill="#2fe6a7" opacity=".45"/><circle cx="25" cy="17" r="3.2" fill="#2fe6a7"/><circle cx="25" cy="26" r="2.6" fill="#2fe6a7" opacity=".45"/><path d="M12 17h6.5M12.5 15.2 22.6 9.4M12.5 18.8l10.1 5.8" stroke="#2fe6a7" stroke-width="1.8" stroke-linecap="round"/></svg>Subnet Router</div>
+  <div class="spacer"></div>
+  <span class="badge"><span class="dot"></span>Bittensor Track 2 · live probes</span>
+</nav>
+
+<div class="hero">
+  <div>
+    <p class="eyebrow">Measured routing, not claims</p>
+    <h1>One task.<br>Three live subnets.<br><span class="hl">One measured answer.</span></h1>
+    <p class="sub">Describe what you need. The router probes live Bittensor subnets in parallel, scores fit, health and speed, picks the winner, and keeps the evidence on screen.</p>
+    <div class="proof">
+      <div><b>3</b><span>subnets probed live, in parallel</span></div>
+      <div><b>100</b><span>points across fit, health, speed, learned wins</span></div>
+      <div><b>$0.00</b><span>free public surfaces, no key, no card</span></div>
+    </div>
+  </div>
+  <section class="panel" aria-label="Route a task">
+    <label for="task">Your task</label>
+    <textarea id="task" rows="3">Find a fast, cheap LLM model for summarizing research</textarea>
+    <div class="chips">
+      <button class="chip on" data-preset="Find a fast, cheap LLM model for summarizing research">LLM model</button>
+      <button class="chip" data-preset="Research Reddit and X trend data">Social data</button>
+      <button class="chip" data-preset="Need confidential GPU compute capacity with low latency">GPU compute</button>
+    </div>
+    <div class="cta-row">
+      <button id="go">Route task live</button>
+      <span class="cost">Free public surfaces · no key · no card · $0.00</span>
+    </div>
+    <div id="status" role="status">Ready.</div>
+  </section>
+</div>
+
+<section class="block" id="result" aria-live="polite"></section>
+
+<section class="block">
+  <p class="eyebrow">Evidence</p>
+  <h2 class="big">Every run, kept</h2>
+  <p class="lede">Wins and history below come only from real probes on this page. Nothing is pre-filled.</p>
+  <div class="two">
+    <div class="panel"><h2>Leaderboard from real runs</h2><div id="board"><p class="empty">No runs yet. Route a task above.</p></div></div>
+    <div class="panel"><h2>History</h2><div id="hist"><p class="empty">No runs yet.</p></div></div>
+  </div>
+</section>
+
+<footer>
+  <span>Subnet Router probes free public subnet surfaces. Paid inference execution is not called; no key, card, or capital is used.</span>
+  <span>SN64 Chutes · SN13 Data Universe · SN4 Targon</span>
+</footer>
+</main>
+<script>
 const $=id=>document.getElementById(id);
-async function route(){ $('status').textContent='Probing SN64, SN4 and SN13 live...';$('go').disabled=true;
- try{const r=await fetch('/api/route',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task:$('task').value})});const d=await r.json();
- $('result').innerHTML=`<section class="panel"><h2>Selected: ${d.ranked.find(x=>x.id===d.selectedId).name}</h2><p>${d.reason}</p><p class="muted">Winning margin: ${d.margin===null?'no healthy runner-up':'+'+d.margin+' over the runner-up'} · Fallback order: ${d.fallback.join(' → ')||'none'}</p><p class="muted">Fallback proof: if ${d.fallbackProof.simulatedFailureOf} failed now, ${d.fallbackProof.wouldSelect?d.fallbackProof.wouldSelect+' would take over at '+d.fallbackProof.wouldSelectScore+'/100':'no healthy subnet would take over'}. ${d.fallbackProof.basis} ${d.note}</p></section><div class="grid">${d.ranked.map(x=>`<article class="card ${x.id===d.selectedId?'win':''}"><div class="muted">SN${x.netuid} · ${x.role}</div><h3>${x.name}</h3><div class="score">${x.score.total}<small>/100</small></div><p>${x.ok?'Live (HTTP '+x.status+')':'Unavailable'} · ${x.latencyMs} ms · $0.00 · probed ${new Date(x.probedAt).toLocaleTimeString()}</p><p><b>${x.result.headline}</b></p><ul>${x.result.lines.map(l=>`<li>${l}</li>`).join('')}</ul><p class="muted">Fit ${x.score.fit} · Health ${x.score.health} · Speed ${x.score.speed} · Learned ${x.score.learned}</p></article>`).join('')}</div>`;
- $('board').innerHTML=d.leaderboard.map(x=>`<p><b>${x.name} SN${x.netuid}</b> : ${x.wins} wins / ${x.runs} runs${x.avgLatencyMs?`, avg ${x.avgLatencyMs} ms`:''}</p>`).join('');
- $('hist').innerHTML=d.history.map(h=>`<p>${new Date(h.at).toLocaleTimeString()} · ${h.task} → <b>${h.selected}</b> · ${h.score}/100 · ${h.latencyMs} ms</p>`).join('');
- $('status').textContent='Done at '+new Date().toLocaleTimeString()+'. Evidence below came from live subnet endpoints.';
- }catch(e){$('status').textContent='Route failed: '+e.message} $('go').disabled=false;}
-$('go').onclick=route;document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{$('task').value=b.dataset.preset;route();});route();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function countUp(el,to){const t0=performance.now(),d=750;const step=t=>{const p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+async function route(){
+  $('status').innerHTML='<span class="spin"></span>Probing SN64, SN13 and SN4 live…';
+  $('go').disabled=true;
+  try{
+    const r=await fetch('/api/route',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task:$('task').value})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const win=d.ranked.find(x=>x.id===d.selectedId);
+    const max={fit:Math.max(...d.ranked.map(x=>x.score.fit),1),health:Math.max(...d.ranked.map(x=>x.score.health),1),speed:Math.max(...d.ranked.map(x=>x.score.speed),1),learned:Math.max(...d.ranked.map(x=>x.score.learned),1)};
+    const circ=2*Math.PI*56;
+    $('result').innerHTML=`
+    <p class="eyebrow">Verdict</p>
+    <div class="verdict">
+      <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="#173a2c" stroke-width="11"/><circle id="ringfill" cx="66" cy="66" r="56" fill="none" stroke="#2fe6a7" stroke-width="11" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ}" style="transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.25,1)"/></svg>
+      <div class="num"><b id="winscore">0</b><span>out of 100</span></div></div>
+      <div><h3>Route to ${esc(win.name)} <span style="color:var(--faint);font-size:18px">SN${esc(win.netuid)}</span></h3>
+      <p>${esc(d.reason)}</p>
+      <p style="margin-top:10px;font-size:14px">Fallback proof: if ${esc(d.fallbackProof.simulatedFailureOf)} failed now, ${d.fallbackProof.wouldSelect?esc(d.fallbackProof.wouldSelect)+' would take over at '+esc(d.fallbackProof.wouldSelectScore)+'/100':'no healthy subnet would take over'}. ${esc(d.fallbackProof.basis)}</p></div>
+      <div class="vmeta">
+        <div><span>Winning margin</span><b>${d.margin===null?'No healthy runner-up':'+'+esc(d.margin)+' over runner-up'}</b></div>
+        <div><span>Fallback order</span><b>${esc(d.fallback.join(' → ')||'None')}</b></div>
+        <div><span>Probe cost</span><b>$0.00 · ${esc(win.latencyMs)} ms</b></div>
+      </div>
+    </div>
+    <div class="grid">${d.ranked.map(x=>`
+      <article class="card ${x.id===d.selectedId?'win':''}">
+        <div class="top"><span class="sn">SN${esc(x.netuid)}</span>${x.id===d.selectedId?'<span class="pill">Selected</span>':x.ok?'<span class="pill" style="background:#10263f;color:var(--muted);border-color:var(--line2)">Live</span>':'<span class="pill down">Unavailable</span>'}</div>
+        <h3>${esc(x.name)}</h3><p class="role">${esc(x.role)}</p>
+        <div class="score-row"><span class="score">${esc(x.score.total)}<small>/100</small></span></div>
+        <p class="lat">${x.ok?'Live · HTTP '+esc(x.status):'Unavailable'} · ${esc(x.latencyMs)} ms · $0.00 · probed ${esc(new Date(x.probedAt).toLocaleTimeString())}</p>
+        <div class="bars">${['fit','health','speed','learned'].map(k=>`<div class="bar"><span>${k[0].toUpperCase()+k.slice(1)}</span><span class="track"><span class="fill" data-w="${Math.round(x.score[k]/max[k]*100)}"></span></span><b>${esc(x.score[k])}</b></div>`).join('')}</div>
+        <p class="headline">${esc(x.result.headline)}</p>
+        <ul>${x.result.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+      </article>`).join('')}
+    </div><p style="color:var(--faint);font-size:13px;margin:14px 2px 0">${esc(d.note)}</p>`;
+    requestAnimationFrame(()=>{ $('ringfill').style.strokeDashoffset=circ*(1-win.score.total/100);
+      document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'); });
+    countUp($('winscore'),win.score.total);
+    $('board').innerHTML=d.leaderboard.length?d.leaderboard.map(x=>`<div class="row"><div class="who"><b>${esc(x.name)} <span style="color:var(--faint)">SN${esc(x.netuid)}</span></b><span>${esc(x.wins)} wins / ${esc(x.runs)} runs${x.avgLatencyMs?', avg '+esc(x.avgLatencyMs)+' ms':''}</span></div><span class="winbar"><i style="width:${x.runs?Math.round(x.wins/x.runs*100):0}%"></i></span><span class="val">${x.runs?Math.round(x.wins/x.runs*100):0}%</span></div>`).join(''):'<p class="empty">No runs yet.</p>';
+    $('hist').innerHTML=d.history.length?d.history.map(h=>`<div class="row"><div class="who"><b>${esc(h.task)}</b><span>${esc(new Date(h.at).toLocaleTimeString())} · ${esc(h.latencyMs)} ms</span></div><span class="val">→ <b style="color:var(--green)">${esc((d.ranked.find(x=>x.id===h.selected)||{}).name||h.selected)}</b> · ${esc(h.score)}/100</span></div>`).join(''):'<p class="empty">No runs yet.</p>';
+    $('status').textContent='Done at '+new Date().toLocaleTimeString()+'. Evidence below came from live subnet endpoints.';
+  }catch(e){
+    $('result').innerHTML='<div class="err"><b>Route failed.</b> '+esc(e.message)+'. The live endpoints could not be reached from here. Check the connection and route again.</div>';
+    $('status').textContent='Route failed.';
+  }
+  $('go').disabled=false;
+}
+$('go').onclick=route;
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));b.classList.add('on');$('task').value=b.dataset.preset;route();});
+route();
 </script></body></html>
